@@ -2,6 +2,8 @@
 
 A trading bot for Kalshi's 15-minute crypto markets, with a desktop window. It follows twelve coins, works out the settlement value as it forms, and trades four ideas built on it.
 
+It's part of [Quarter Hour](https://flintglade.com/quarter-hour/), a free set of software and recordings for these markets.
+
 It starts OFF. While it is OFF it reads the markets, writes a journal and notes the orders it would have sent, but the strategies send nothing. ON is live and uses real money from your Kalshi account.
 
 ## Run it
