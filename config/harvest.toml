@@ -1,0 +1,123 @@
+# Harvest configuration. Every operator knob lives here or in the UI.
+# Paths may start with "~/". Unknown keys are rejected so typos are caught.
+
+rest_base_url = "https://external-api.kalshi.com/trade-api/v2"
+ws_url = "wss://external-api-ws.kalshi.com/trade-api/ws/v2"
+
+# Credentials are read by path. Nothing here contains a secret.
+key_id_path = "~/.config/harvest/key-id"
+private_key_path = "~/.config/harvest/private-key.pem"
+
+# Runtime files: instance lock, operator.json (UI-edited values), log.
+data_dir = "~/.local/share/harvest"
+
+# Creating this file (or pressing KILL) blocks all orders until it is removed.
+kill_file = "~/.local/share/harvest/KILL"
+
+# FUNDS starting value: maximum fee-inclusive debit per order, in dollars.
+# Once you change FUNDS in the window, the window's value (operator.json) wins.
+default_funds = "1.00"
+
+# How often the account balance is re-read, in seconds.
+balance_poll_seconds = 15
+
+# Journal: raw frames + receive time, hourly files, zstd on rotate.
+journal_dir = "~/.local/share/harvest/journal"
+
+# Crypto 15-minute series to follow. Series that list no markets show as such.
+series = [
+  "KXBTC15M", "KXETH15M", "KXSOL15M", "KXXRP15M", "KXDOGE15M", "KXBNB15M",
+  "KXHYPE15M", "KXNEAR15M", "KXZEC15M", "KXADA15M", "KXBCH15M", "KXTON15M",
+]
+
+# Reconnect when an enabled settlement index is silent this long (seconds).
+index_silence_seconds = 10
+# Reconnect the Coinbase spot feed after this much silence (seconds).
+spot_silence_seconds = 30
+
+# Order-group fuse: if more than this many contracts match within any rolling 15 s,
+# Kalshi cancels the group's orders and blocks new ones until reset.
+fuse_contracts_per_15s = 100
+
+# Mode L — settlement lock. Edit and restart.
+[mode_l]
+band_start_seconds = 120   # look from T−120 s …
+stop_seconds = 3           # … to T−3 s; never act in the last seconds
+buffer = "0.01"            # $ per contract the edge must clear after the fee
+shrink_weight = 0.7        # p_use = w·p_lock + (1−w)·market mid of the favored side
+min_lock = 0.99            # favored side must be ≥ this likely by the fat-tailed bound
+repeats_per_market = 3     # entries per market per window, each at a price no worse
+concurrent_markets = 3     # markets with Mode L positions in the same quarter-hour
+index_fresh_ms = 1500      # index print age limit (source time)
+book_fresh_ms = 3000       # book stream silence limit
+entry_spacing_ms = 1000    # minimum time between entries on one market
+max_entries_per_day = 40   # live Mode L entries per UTC day
+maker = true               # rest post-only buys of the favored side when the taker edge is short
+maker_buffer = "0.005"     # $ per contract a maker entry must clear (no fee on these series)
+maker_min_life_ms = 1500   # minimum time between amends of a resting maker order
+
+# Box — ladder ↔ 15-minute arbitrage. The hourly "above K"
+# ladder and the 15-minute market closing on the same hour settle on one number, so a
+# ladder YES + 15m NO (K below the 15m strike) or 15m YES + ladder NO (K at or above
+# it) pays $1 either way. Both legs of one box together stay within FUNDS.
+# Switch it on or off in the window (MODES); these are the defaults.
+[boxes]
+ladders = ["KXBTCD", "KXETHD", "KXSOLD", "KXXRPD", "KXDOGED", "KXBNBD", "KXHYPED"]
+min_profit = "0.01"
+stop_seconds = 10
+neighbors = 2
+max_per_close = 2
+max_per_day = 20
+hedge_tries = 5
+# A pair may lose up to this much, after fees, to finish its hedge once the second
+# leg's price has moved: a small certain loss instead of a first leg held unhedged.
+# 0 = break even only; at most 0.05.
+hedge_loss = "0.03"
+# Dollars a box may spend (both legs, the hedge at its limit) when lower than FUNDS.
+# Leave it out to size boxes to FUNDS.
+# max_funds = "4.00"
+
+# PICKUP — Mode L's taker rule with one added condition (the favored side offered at
+# max_price or less), checked on every book change and trade print instead of at most
+# ten times a second. Its band, last-seconds stop, stale-index limit and
+# Coinbase guard are [mode_l]'s own. Its money (ALLOCATED, PER ORDER, LOSS STOP) and its
+# switches are in the window, and start at $0 and off: until all three dollar numbers
+# are above zero it only records what it would have done (shadow).
+[pickup]
+max_price = "0.95"         # the favored side must be offered at this or less
+min_lock = 0.985           # favored side must be ≥ this likely by the fat-tailed bound
+shrink_weight = 0.7        # p_use = w·p_lock + (1−w)·market mid of the favored side
+buffer = "0.005"           # $ per contract the edge must clear after the fee
+attempts_per_window = 3    # IOCs per market per window, the next only after the last is booked
+concurrent_markets = 1     # markets with a PICKUP fill or open order in one quarter-hour
+max_orders_per_day = 40    # live IOCs per UTC day
+shadow_latency_ms = 20     # shadow only: the would-be IOC meets the book this much later
+
+# SCAN — the box for more pairs: two contracts on one hourly settlement
+# value — the 15-minute market closing on the hour, the hourly "above K" ladder, the
+# hourly range ladder — whose paying regions cover every value, bought when both asks
+# together cost less than $1 after both fees. An hourly leg is not counted on its own
+# strike values. While the box is ON for a coin it keeps its own pairs; SCAN takes the
+# others. Its money (ALLOCATED, PER EVENT, LOSS STOP) and switches are in the window,
+# and start at $0 and off (shadow only).
+[scan]
+ladders = ["KXBTCD", "KXETHD", "KXSOLD", "KXXRPD", "KXDOGED", "KXBNBD", "KXHYPED"]
+above_neighbors = 3        # "above" strikes watched on each side of the 15-minute strike
+ranges_watched = 3         # range contracts watched (those nearest the strike)
+min_profit = "0.01"        # $ per pair a pair must lock after fees
+stop_seconds = 10          # never start a pair in the last seconds
+max_per_close = 2          # pairs per coin per hourly close
+max_per_day = 20           # pairs per UTC day
+hedge_tries = 5            # orders sent to hedge one pair's first leg
+hedge_loss = "0.03"        # $ a pair may lose, after fees, to finish its hedge (≤ 0.05)
+shadow_latency_ms = 20     # shadow only: each leg meets the book this much later
+
+# Hourly range ladders, each with the 15-minute series of its coin (SOL's is KXSOLE).
+[scan.ranges]
+KXBTC = "KXBTC15M"
+KXETH = "KXETH15M"
+KXSOLE = "KXSOL15M"
+KXXRP = "KXXRP15M"
+KXDOGE = "KXDOGE15M"
+KXBNB = "KXBNB15M"
+KXHYPE = "KXHYPE15M"

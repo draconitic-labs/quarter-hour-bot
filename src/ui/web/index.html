@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="harvest-control-token" content="__CONTROL_TOKEN__">
+  <title>Harvest</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell" id="app" aria-live="polite">
+    <header class="terminal-header">
+      <div class="brand-block">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <div class="brand-copy">
+          <p class="eyebrow">KALSHI / 15-MINUTE MARKETS</p>
+          <h1>Harvest</h1>
+          <p class="microcopy">MODE L SETTLEMENT LOCK, BOXES, PICKUP, SCAN, LEDGER, MANUAL ORDERS.</p>
+        </div>
+      </div>
+
+      <div class="header-market">
+        <span class="label">AVAILABLE BALANCE</span>
+        <strong class="headline-number mono" data-bind="balance">—</strong>
+        <span class="microcopy">READ <span data-bind="balance_age">—</span></span>
+      </div>
+
+      <div class="header-facts">
+        <div><span>ENVIRONMENT</span><strong class="mono" data-bind="environment">—</strong></div>
+        <div><span>EXCHANGE</span><strong class="mono exchange-fact" data-bind="exchange">—</strong></div>
+        <div><span>MODE</span><strong class="mono" data-bind="mode">—</strong></div>
+        <div><span>KILL</span><strong class="mono kill-fact" data-bind="kill_state">—</strong></div>
+      </div>
+
+      <div class="power-block">
+        <span id="runtime" class="status-badge" data-bind="mode">—</span>
+        <button id="toggle" class="power-toggle" type="button" aria-pressed="false">
+          <i aria-hidden="true"></i><span id="toggle-label">ON</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="command-rail" aria-label="Runtime authority">
+      <div class="rail-state">
+        <span id="engine-dot" class="pulse-dot" aria-hidden="true"></span>
+        <span>ENGINE</span><strong class="mono" data-bind="engine">—</strong>
+        <span class="rail-separator">/</span>
+        <span>CREDENTIALS</span><strong class="mono" id="rail-credentials" data-bind="credentials_short">—</strong>
+        <span class="rail-separator">/</span>
+        <span>KILL</span><strong class="mono kill-fact" data-bind="kill_state">—</strong>
+      </div>
+      <div class="rail-controls">
+        <p data-bind="readiness">Connecting…</p>
+        <button id="safe-stop" class="shutdown-control" type="button">SAFE STOP</button>
+        <button id="kill" class="kill-control" type="button">KILL</button>
+        <button id="clear-kill" class="clear-kill-control" type="button" hidden>CLEAR KILL</button>
+      </div>
+    </section>
+    <p id="command-error" class="command-error" hidden></p>
+    <p id="exchange-banner" class="exchange-banner" hidden data-bind="exchange">—</p>
+
+    <nav class="workspace-tabs" role="tablist" aria-label="Bot workspaces">
+      <button class="workspace-tab is-active" type="button" role="tab" aria-selected="true" data-workspace="market">MARKET</button>
+      <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace="trade">TRADE</button>
+      <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace="signals">SIGNALS</button>
+      <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace="math">MATH</button>
+      <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace="data">DATA</button>
+      <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace="evidence">EVIDENCE</button>
+    </nav>
+
+    <main class="workspace workspace-panel is-active" id="workspace-market" role="tabpanel">
+      <section class="dashboard-grid">
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">CRYPTO 15-MINUTE SERIES · WEBSOCKET BOOKS ONLY (NEVER REST)</p><h2>MARKETS</h2></div><span class="state-chip mono" data-bind="ws_state">—</span></div>
+          <div class="table-wrap market-table">
+            <table>
+              <colgroup><col style="width:4%"><col style="width:13%"><col style="width:12%"><col style="width:5%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:4%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:4%"><col style="width:5%"><col style="width:4%"><col style="width:5%"><col style="width:4%"></colgroup>
+              <thead><tr><th>SERIES</th><th>TICKER</th><th>STATE</th><th>CLOSES IN</th><th>STRIKE</th><th>INDEX</th><th>INDEX VALUE</th><th>AGE</th><th>FINAL MIN [T−60s,T)</th><th>FINAL MIN (T−60s,T]</th><th>KALSHI RELAY AVG</th><th>BID</th><th>SIZE</th><th>ASK</th><th>SIZE</th><th>BOOK AGE</th></tr></thead>
+              <tbody id="markets"></tbody>
+            </table>
+          </div>
+          <template id="market-row"><tr><td data-col="series"></td><td data-col="ticker"></td><td data-col="state"></td><td data-col="closes_in"></td><td data-col="strike"></td><td data-col="index_id"></td><td data-col="index_value"></td><td data-col="index_age"></td><td data-col="final_a"></td><td data-col="final_b"></td><td data-col="relay"></td><td data-col="bid"></td><td data-col="bid_size"></td><td data-col="ask"></td><td data-col="ask_size"></td><td data-col="book_age"></td></tr></template>
+          <p class="panel-note">BID/ASK are YES prices; the NO price is 1 − the YES price. A book stays DARK after open, a rollover, a reconnect or a sequence gap until a fresh websocket snapshot arrives. FINAL MIN columns count the settlement prints so far under each window convention, next to Kalshi's relayed average.</p>
+        </article>
+
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">BOTH CONVENTIONS VS KALSHI'S POSTED EXPIRATION VALUE</p><h2>SETTLEMENT CHECK</h2></div><span class="state-chip mono" data-bind="settle_decided">—</span></div>
+          <div class="metric-stack settle-summary">
+            <div><span>[T−60s, T)</span><strong class="mono" data-bind="settle_start_inclusive">—</strong></div>
+            <div><span>(T−60s, T]</span><strong class="mono" data-bind="settle_end_inclusive">—</strong></div>
+            <div><span>DECIDED</span><strong class="mono" data-bind="settle_decided">—</strong></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:17%"><col style="width:8%"><col style="width:4%"><col style="width:15%"><col style="width:15%"><col style="width:12%"><col style="width:10%"><col style="width:19%"></colgroup>
+              <thead><tr><th>MARKET</th><th>CLOSE</th><th>DP</th><th>[T−60s,T) PRINTS · VALUE</th><th>(T−60s,T] PRINTS · VALUE</th><th>KALSHI RELAY AT CLOSE</th><th>KALSHI POSTED</th><th>VERDICT</th></tr></thead>
+              <tbody id="settlements"></tbody>
+            </table>
+          </div>
+          <template id="settle-row"><tr><td data-col="ticker"></td><td data-col="close"></td><td data-col="decimals"></td><td data-col="start_inclusive"></td><td data-col="end_inclusive"></td><td data-col="relay"></td><td data-col="kalshi"></td><td data-col="verdict"></td></tr></template>
+        </article>
+      </section>
+    </main>
+
+    <main class="workspace workspace-panel" id="workspace-trade" role="tabpanel" hidden>
+      <section class="dashboard-grid">
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">ON = LIVE FOR THE MODES SWITCHED ON · EVERYTHING ELSE IS SCORED IN THE SHADOW</p><h2>MODES</h2></div><span class="state-chip mono" id="mode-l-chip" data-bind="mode_l_state">—</span></div>
+          <div class="modes-row">
+            <label class="mode-switch"><input id="mode-l-toggle" type="checkbox"> MODE L — SETTLEMENT LOCK</label>
+            <label class="mode-switch"><input id="box-toggle" type="checkbox"> BOX — LADDER ↔ 15M ARBITRAGE</label>
+            <div class="series-toggles" id="series-toggles"></div>
+            <label class="loss-stop">DAILY LOSS STOP ($, BLANK = OFF)<input id="loss-stop-input" type="text" inputmode="decimal" placeholder="off"></label>
+          </div>
+          <div class="modes-row option-row">
+            <label class="mode-switch"><input id="pickup-toggle" type="checkbox"> PICKUP — MODE L'S TAKER RULE AT ≤ 0.95, ON EVERY BOOK CHANGE</label>
+            <div class="series-toggles" id="pickup-toggles"></div>
+            <label class="loss-stop">ALLOCATED ($)<input id="pickup-allocated" data-option-money="pickup:allocated" type="text" inputmode="decimal" placeholder="0"></label>
+            <label class="loss-stop">PER ORDER ($)<input id="pickup-per-order" data-option-money="pickup:per_order" type="text" inputmode="decimal" placeholder="0"></label>
+            <label class="loss-stop">DAILY LOSS STOP ($)<input id="pickup-loss-stop" data-option-money="pickup:loss_stop" type="text" inputmode="decimal" placeholder="0"></label>
+            <span class="state-chip mono" id="pickup-chip" data-bind="pickup_state">—</span>
+          </div>
+          <div class="modes-row option-row">
+            <label class="mode-switch"><input id="scan-toggle" type="checkbox"> SCAN — SAME-SETTLEMENT PAIRS (THE BOX FOR MORE PAIRS)</label>
+            <div class="series-toggles" id="scan-toggles"></div>
+            <label class="loss-stop">ALLOCATED ($)<input id="scan-allocated" data-option-money="scan:allocated" type="text" inputmode="decimal" placeholder="0"></label>
+            <label class="loss-stop">PER EVENT ($)<input id="scan-per-event" data-option-money="scan:per_order" type="text" inputmode="decimal" placeholder="0"></label>
+            <label class="loss-stop">DAILY LOSS STOP ($)<input id="scan-loss-stop" data-option-money="scan:loss_stop" type="text" inputmode="decimal" placeholder="0"></label>
+            <span class="state-chip mono" id="scan-chip" data-bind="scan_state">—</span>
+          </div>
+          <p class="panel-note">PICKUP and SCAN each use their own money: an option sends orders only when the window is ON, its switch and the market's switch are on, and ALLOCATED, its per-order number and its loss stop are all above $0. Otherwise it records the same decisions as shadow. Neither draws on FUNDS or on what Mode L and the box can spend; Mode L's loss stop above is not theirs.</p>
+          <div class="metric-stack">
+            <div><span>LOSS STOP</span><strong class="mono" data-bind="loss_stop">—</strong></div>
+            <div><span>MODE L TODAY</span><strong class="mono" data-bind="mode_l_day">—</strong></div>
+            <div><span>MODE L SETTINGS (CONFIG)</span><strong class="mono" data-bind="mode_l_settings">—</strong></div>
+            <div><span>BOX</span><strong class="mono" data-bind="box_state">—</strong></div>
+            <div><span>BOX SETTINGS (CONFIG)</span><strong class="mono" data-bind="box_settings">—</strong></div>
+            <div><span>PICKUP TODAY</span><strong class="mono wrap" data-bind="pickup_day">—</strong></div>
+            <div><span>PICKUP SETTINGS (CONFIG)</span><strong class="mono wrap" data-bind="pickup_settings">—</strong></div>
+            <div><span>SCAN TODAY</span><strong class="mono wrap" data-bind="scan_day">—</strong></div>
+            <div><span>SCAN SETTINGS (CONFIG)</span><strong class="mono wrap" data-bind="scan_settings">—</strong></div>
+          </div>
+        </article>
+        <article class="panel account-panel span-4">
+          <div class="panel-head"><div><p class="kicker">GET /PORTFOLIO/BALANCE</p><h2>KALSHI ACCOUNT</h2></div><span class="state-chip mono" data-bind="credentials_short">—</span></div>
+          <div class="balance-block"><span>AVAILABLE BALANCE (ALL SHARDS)</span><strong class="mono" data-bind="balance">—</strong></div>
+          <div class="metric-stack">
+            <div><span>CRYPTO SHARD (2) — WHAT ORDERS HERE CAN USE</span><strong class="mono" data-bind="crypto_shard_balance">—</strong></div>
+            <div><span>OTHER SHARDS</span><strong class="mono" data-bind="other_shards_balance">—</strong></div>
+            <div><span>PORTFOLIO VALUE</span><strong class="mono" data-bind="portfolio_value">—</strong></div>
+            <div><span>LAST READ</span><strong class="mono" data-bind="balance_age">—</strong></div>
+            <div><span>VENUE UPDATED</span><strong class="mono" data-bind="balance_venue_updated">—</strong></div>
+            <div><span>RE-READ</span><strong class="mono" data-bind="balance_poll">—</strong></div>
+            <div><span>LAST ERROR</span><strong class="mono" data-bind="balance_error">—</strong></div>
+          </div>
+          <div class="manual-grid transfer-grid">
+            <label>MOVE FROM SHARD 0 TO CRYPTO ($)<input id="tr-amount" type="text" inputmode="decimal" placeholder="5.00"></label>
+          </div>
+          <div class="panel-actions"><button id="tr-send" class="clear-kill-control" type="button">TRANSFER</button></div>
+        </article>
+
+        <article class="panel funds-panel span-4">
+          <div class="panel-head"><div><p class="kicker">ONE KNOB, ONE MEANING</p><h2>FUNDS PER ORDER</h2></div><span class="state-chip mono" data-bind="funds">—</span></div>
+          <div class="funds-control">
+            <label for="funds-input">MAXIMUM FEE-INCLUSIVE DEBIT PER ORDER</label>
+            <div class="funds-row"><span>$</span><input id="funds-input" type="number" inputmode="decimal" min="0.01" step="0.01"></div>
+            <p id="funds-help">No single order can cost more than this, fees and one balance step of rounding included. Contracts that close an opposite position don't count. Press Enter or leave the field to save.</p>
+          </div>
+          <div class="metric-stack">
+            <div><span>CURRENT FUNDS</span><strong class="mono" data-bind="funds">—</strong></div>
+            <div><span>BALANCE STEP</span><strong class="mono" data-bind="balance_step">—</strong></div>
+          </div>
+        </article>
+
+        <article class="panel lifecycle-panel span-4">
+          <div class="panel-head"><div><p class="kicker">OPERATOR STATE</p><h2>LIFECYCLE</h2></div><span class="state-chip mono" data-bind="mode">—</span></div>
+          <div class="lifecycle-list">
+            <div><span>MODE</span><strong class="mono" data-bind="mode">—</strong></div>
+            <div><span>KILL</span><strong class="mono kill-fact" data-bind="kill_state">—</strong></div>
+            <div><span>KILL FILE</span><strong class="mono" data-bind="kill_file">—</strong></div>
+            <div><span>CREDENTIALS</span><strong class="mono" data-bind="credentials">—</strong></div>
+            <div><span>ORDER-GROUP FUSE</span><strong class="mono" data-bind="fuse">—</strong></div>
+          </div>
+          <div class="panel-actions"><button id="fuse-reset" class="clear-kill-control" type="button">RESET FUSE</button></div>
+        </article>
+
+        <article class="panel manual-panel span-5">
+          <div class="panel-head"><div><p class="kicker">LIVE · WORKS ON OR OFF · BLOCKED BY KILL</p><h2>MANUAL ORDER</h2></div></div>
+          <div class="manual-grid">
+            <label>MARKET<select id="mo-ticker"></select></label>
+            <label>ACTION<select id="mo-action"><option value="buy">BUY</option><option value="sell">SELL</option></select></label>
+            <label>SIDE<select id="mo-outcome"><option value="yes">YES</option><option value="no">NO</option></select></label>
+            <label>PRICE OF THAT SIDE ($)<input id="mo-price" type="text" inputmode="decimal" placeholder="0.47"></label>
+            <label>CONTRACTS<input id="mo-count" type="text" inputmode="decimal" placeholder="1"></label>
+            <label>HOW<select id="mo-kind"><option value="maker">MAKER — post-only, rests</option><option value="taker">TAKER — IOC at the price</option></select></label>
+          </div>
+          <p id="mo-preview" class="manual-preview">Pick a market, side, price and size to see the exact debit and fee.</p>
+          <div class="panel-actions"><button id="mo-send" class="kill-control send-control" type="button">SEND ORDER</button></div>
+          <div class="manual-grid amend-grid">
+            <label>RESTING ORDER<select id="am-order"></select></label>
+            <label>NEW PRICE ($)<input id="am-price" type="text" inputmode="decimal" placeholder="0.45"></label>
+          </div>
+          <div class="panel-actions"><button id="am-send" class="clear-kill-control" type="button">AMEND PRICE</button></div>
+        </article>
+
+        <article class="panel span-7">
+          <div class="panel-head"><div><p class="kicker">SHOULD READ $0.0000 AFTER EVERY FILL</p><h2>LEDGER VS KALSHI</h2></div><span class="state-chip mono" id="recon-chip" data-bind="reconciliation">—</span></div>
+          <div class="metric-stack">
+            <div><span>LEDGER CASH (BASELINE + FILLS + SETTLEMENTS)</span><strong class="mono" data-bind="ledger_cash">—</strong></div>
+            <div><span>KALSHI BALANCE</span><strong class="mono" data-bind="venue_balance">—</strong></div>
+            <div><span>LEDGER − KALSHI</span><strong class="mono" data-bind="reconciliation">—</strong></div>
+            <div><span>BALANCE STEP</span><strong class="mono" data-bind="balance_step">—</strong></div>
+            <div><span>LAST RECONCILE</span><strong class="mono" data-bind="reconcile_note">—</strong></div>
+          </div>
+          <p class="panel-note">Deposits, withdrawals or trades made elsewhere while the bot runs also show up as a difference here; a restart re-reads the baseline. Cash per fill is Kalshi's own number: revenue − fee_cost. Each fill's fee is also checked against the published fee and rounding model. Positions held before this run are taken from Kalshi at startup; their settlements are booked from Kalshi's settlement records.</p>
+        </article>
+
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">BOT ORDERS, ORDERS FROM EARLIER RUNS, AND ANY OTHER RESTING ORDERS</p><h2>ORDERS</h2></div></div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:6%"><col style="width:15%"><col style="width:13%"><col style="width:8%"><col style="width:5%"><col style="width:6%"><col style="width:8%"><col style="width:6%"><col style="width:7%"><col style="width:20%"><col style="width:6%"></colgroup>
+              <thead><tr><th>TIME</th><th>MARKET</th><th>ORDER</th><th>HOW</th><th>FILLED</th><th>LEFT</th><th>STATE</th><th>FEES</th><th>ORIGIN</th><th>NOTE</th><th></th></tr></thead>
+              <tbody id="orders"></tbody>
+            </table>
+          </div>
+          <template id="order-row"><tr><td data-col="time"></td><td data-col="ticker"></td><td data-col="order"></td><td data-col="kind"></td><td data-col="filled"></td><td data-col="remaining"></td><td data-col="state"></td><td data-col="fees"></td><td data-col="origin"></td><td data-col="note"></td><td data-action="cancel"></td></tr></template>
+        </article>
+
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">EACH FILL IN ITS OWN SIDE'S PRICE · FEE PER FILL · CASH MOVED</p><h2>FILLS</h2></div></div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:6%"><col style="width:15%"><col style="width:15%"><col style="width:13%"><col style="width:5%"><col style="width:19%"><col style="width:7%"><col style="width:8%"><col style="width:12%"></colgroup>
+              <thead><tr><th>TIME</th><th>MARKET</th><th>FILL</th><th>ORDER</th><th>ROLE</th><th>FEE · MODEL CHECK</th><th>CASH</th><th>POSITION AFTER</th><th>VS KALSHI</th></tr></thead>
+              <tbody id="fills"></tbody>
+            </table>
+          </div>
+          <template id="fill-row"><tr><td data-col="time"></td><td data-col="ticker"></td><td data-col="fill"></td><td data-col="order"></td><td data-col="role"></td><td data-col="fee"></td><td data-col="cash"></td><td data-col="position"></td><td data-col="check"></td></tr></template>
+        </article>
+
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">LEDGER VS KALSHI, PER MARKET</p><h2>POSITIONS</h2></div></div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:22%"><col style="width:12%"><col style="width:12%"><col style="width:10%"><col style="width:12%"><col style="width:12%"><col style="width:20%"></colgroup>
+              <thead><tr><th>MARKET</th><th>LEDGER</th><th>KALSHI</th><th>AGREE</th><th>CASH (THIS RUN)</th><th>FEES (THIS RUN)</th><th>ORIGIN</th></tr></thead>
+              <tbody id="positions"></tbody>
+            </table>
+          </div>
+          <template id="position-row"><tr><td data-col="ticker"></td><td data-col="ledger"></td><td data-col="venue"></td><td data-col="agree"></td><td data-col="cash"></td><td data-col="fees"></td><td data-col="origin"></td></tr></template>
+        </article>
+      </section>
+    </main>
+
+    <main class="workspace workspace-panel" id="workspace-signals" role="tabpanel" hidden>
+      <section class="dashboard-grid">
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">EACH MARKET IN ITS FINAL TWO MINUTES · THE FIRST GATE THAT STOPS IT, OR WHAT IT DID</p><h2>MODE L — SETTLEMENT LOCK</h2></div><span class="state-chip mono" data-bind="mode_l_state">—</span></div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:4%"><col style="width:13%"><col style="width:5%"><col style="width:24%"><col style="width:4%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:9%"><col style="width:5%"><col style="width:6%"><col style="width:12%"></colgroup>
+              <thead><tr><th>SERIES</th><th>MARKET</th><th>CLOSES</th><th>STATE</th><th>SIDE</th><th>P_LOCK</th><th>P_USE</th><th>MARKET</th><th>ASK × SIZE</th><th>FEE</th><th>TAKER EDGE</th><th>MAKER PRICE · EDGE</th></tr></thead>
+              <tbody id="locks"></tbody>
+            </table>
+          </div>
+          <template id="lock-row"><tr><td data-col="series"></td><td data-col="ticker"></td><td data-col="closes_in"></td><td data-col="state"></td><td data-col="side"></td><td data-col="p_lock"></td><td data-col="p_use"></td><td data-col="market"></td><td data-col="ask"></td><td data-col="fee"></td><td data-col="edge"></td><td data-col="maker"></td></tr></template>
+          <p class="panel-note">Rows appear from T−120 s. LIVE sends an IOC at the evaluated ask when that clears the bar (FIRED); otherwise, when the zero-fee maker price does, it rests a post-only buy one tick inside the favored ask (MAKER), amends it as the ask moves and pulls it when the lock weakens. OFF, Mode L off, or a market switched off records the same entry in the shadow book (WOULD FIRE). Positions are held to settlement.</p>
+        </article>
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">EACH COIN'S 15-MINUTE MARKET CLOSING ON THE HOUR AGAINST ITS HOURLY LADDER · SAME SETTLEMENT VALUE</p><h2>BOX — LADDER ↔ 15M</h2></div><span class="state-chip mono" id="box-chip" data-bind="box_state">—</span></div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:5%"><col style="width:8%"><col style="width:9%"><col style="width:17%"><col style="width:24%"><col style="width:9%"><col style="width:9%"><col style="width:19%"></colgroup>
+              <thead><tr><th>COIN</th><th>CLOSE</th><th>15M STRIKE</th><th>LADDER STRIKES WATCHED</th><th>BEST PAIR</th><th>LOCKS</th><th>PAIRS</th><th>STATE</th></tr></thead>
+              <tbody id="box-rows"></tbody>
+            </table>
+          </div>
+          <template id="box-row"><tr><td data-col="coin"></td><td data-col="close"></td><td data-col="strike"></td><td data-col="watched"></td><td data-col="best"></td><td data-col="edge"></td><td data-col="size"></td><td data-col="state"></td></tr></template>
+          <p class="panel-note">Rows appear when the 15-minute window closing on the hour opens. Ladder YES (above K) + 15-minute NO when K &lt; the 15-minute strike, 15-minute YES + ladder NO when K ≥ it: one of the two always pays $1. LIVE takes the thinner leg first (IOC), then the other for what filled, up to the price where the pair loses at most its hedge allowance (settings below), re-sent while that price is offered. Both legs together stay within FUNDS, or the box cap when one is set; one box at a time. A box that has started finishes its hedge even after OFF (KILL stops it). A leg that can't be hedged is held to settlement.</p>
+        </article>
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">EACH MARKET IN ITS FINAL TWO MINUTES · ARMED ON EVERY INDEX PRINT, CHECKED ON EVERY BOOK CHANGE AND TRADE PRINT</p><h2>PICKUP — FAST TAKER AT ≤ 0.95</h2></div><span class="state-chip mono" data-bind="pickup_state">—</span></div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:4%"><col style="width:14%"><col style="width:5%"><col style="width:33%"><col style="width:4%"><col style="width:6%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:8%"><col style="width:4%"></colgroup>
+              <thead><tr><th>SERIES</th><th>MARKET</th><th>CLOSES</th><th>STATE</th><th>SIDE</th><th>P_LOCK</th><th>COINBASE</th><th>TRIGGER</th><th>ASK × SIZE</th><th>BID × SIZE</th><th>IOCS</th></tr></thead>
+              <tbody id="pickup-rows"></tbody>
+            </table>
+          </div>
+          <template id="pickup-row"><tr><td data-col="series"></td><td data-col="ticker"></td><td data-col="closes_in"></td><td data-col="state"></td><td data-col="side"></td><td data-col="p_lock"></td><td data-col="lead"></td><td data-col="trigger"></td><td data-col="ask"></td><td data-col="bid"></td><td data-col="attempts"></td></tr></template>
+          <p class="panel-note">Mode L's taker rule with one added condition: the favored side offered at 0.95 or less. Same lock math, stale-index gate and Coinbase guard (the same code). TRIGGER is the highest price at which the edge clears for the bid in force. LIVE sends one IOC at the ask that triggered, up to three per market per window, their total within PER ORDER. Not live: the same decision is a shadow order, filled from the book as it stands a few milliseconds later. Positions are held to settlement.</p>
+        </article>
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">EACH COIN'S HOURLY CLOSE · 15-MINUTE MARKET, "ABOVE" LADDER AND RANGE LADDER · ONE SETTLEMENT VALUE</p><h2>SCAN — SAME-SETTLEMENT PAIRS</h2></div><span class="state-chip mono" data-bind="scan_state">—</span></div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:5%"><col style="width:7%"><col style="width:8%"><col style="width:24%"><col style="width:4%"><col style="width:22%"><col style="width:8%"><col style="width:7%"><col style="width:15%"></colgroup>
+              <thead><tr><th>COIN</th><th>CLOSE</th><th>15M STRIKE</th><th>CONTRACTS WATCHED</th><th>PAIRS</th><th>CHEAPEST PAIR</th><th>AFTER FEES</th><th>DEPTH</th><th>STATE</th></tr></thead>
+              <tbody id="scan-rows"></tbody>
+            </table>
+          </div>
+          <template id="scan-row"><tr><td data-col="coin"></td><td data-col="close"></td><td data-col="strike"></td><td data-col="watched"></td><td data-col="pairs"></td><td data-col="best"></td><td data-col="edge"></td><td data-col="size"></td><td data-col="state"></td></tr></template>
+          <p class="panel-note">A pair is two legs on two contracts whose paying regions cover every settlement value, so it pays at least $1 (an hourly leg is not counted on its own strike values). SCAN buys it when both asks cost under $1 after both fees and 1¢. First leg: the one the last index move made cheap, else the thinner; then the other for what filled, up to the hedge limit. While the box is live on a coin it keeps its own pairs (the 15-minute market against its ladder strikes); SCAN takes the others. A leg that can't be hedged is held to settlement. Not live: each leg of a would-fire pair is checked against the book a few milliseconds later.</p>
+        </article>
+      </section>
+    </main>
+
+    <main class="workspace workspace-panel" id="workspace-math" role="tabpanel" hidden>
+      <section class="dashboard-grid">
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">ONLY WHAT EXECUTES · LIVE INPUTS AND OUTPUTS</p><h2>LOCK MATH</h2></div></div>
+          <div class="formula-list">
+            <p><b>Settles YES</b> iff round_half_up(mean of the 60 prints in [T−60s, T), N) ≥ K, i.e. mean ≥ K' = K − ½·10⁻ᴺ (27/27 live).</p>
+            <p><b>Required</b> R = (60·K' − S) / n — S = sum of the m prints in, n = 60 − m still to come.</p>
+            <p><b>Spread</b> sd = σ·√(a + (n+1)(2n+1)/(6n)) — σ per-second index volatility (max of fast and slow EWMA), a = seconds until the window starts.</p>
+            <p><b>Flip</b> = max( 1 − F<sub>t3</sub>(|x − R| / sd), empirical share of the asset's last 2 h moving that far over the same horizon ). p_lock = 1 − flip. Never a Gaussian.</p>
+            <p><b>Edge</b> = w·p_lock + (1 − w)·mid_f − ask_f − 0.07·ask_f·(1 − ask_f) − buffer; fire if p_lock ≥ min_lock and edge &gt; 0.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:5%"><col style="width:13%"><col style="width:11%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:5%"><col style="width:7%"><col style="width:11%"><col style="width:6%"></colgroup>
+              <thead><tr><th>SERIES</th><th>MARKET</th><th>PRINTS</th><th>R REQUIRED</th><th>INDEX x</th><th>x − R</th><th>σ</th><th>SD</th><th>z</th><th>FLIP t3</th><th>FLIP EMPIRICAL</th><th>P_LOCK</th></tr></thead>
+              <tbody id="lock-math"></tbody>
+            </table>
+          </div>
+          <template id="lock-math-row"><tr><td data-col="series"></td><td data-col="ticker"></td><td data-col="prints"></td><td data-col="required"></td><td data-col="index"></td><td data-col="distance"></td><td data-col="sigma"></td><td data-col="sd"></td><td data-col="z"></td><td data-col="flip_t3"></td><td data-col="flip_empirical"></td><td data-col="p_lock"></td></tr></template>
+        </article>
+      </section>
+    </main>
+
+    <main class="workspace workspace-panel" id="workspace-data" role="tabpanel" hidden>
+      <section class="dashboard-grid">
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">AGE BY SOURCE TIME AND BY RECEIVE TIME</p><h2>SOURCES</h2></div><span class="state-chip mono" data-bind="engine_lag">—</span></div>
+          <div class="table-wrap source-table">
+            <table>
+              <colgroup><col style="width:16%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:47%"></colgroup>
+              <thead><tr><th>SOURCE</th><th>STATE</th><th>SOURCE AGE</th><th>RECEIVE AGE</th><th>COUNT</th><th>NOTE</th></tr></thead>
+              <tbody id="sources"></tbody>
+            </table>
+          </div>
+          <template id="source-row"><tr><td data-col="name"></td><td data-col="state"></td><td data-col="source_age"></td><td data-col="recv_age"></td><td data-col="count"></td><td data-col="note"></td></tr></template>
+        </article>
+        <article class="panel source-panel span-8">
+          <div class="panel-head"><div><p class="kicker">ACCOUNT CALLS</p><h2>KALSHI REST</h2></div></div>
+          <div class="metric-stack">
+            <div><span>KALSHI REST BASE</span><strong class="mono" data-bind="rest_base_url">—</strong></div>
+            <div><span>LAST BALANCE REQUEST</span><strong class="mono" data-bind="venue_last">—</strong></div>
+            <div><span>CREDENTIALS</span><strong class="mono" data-bind="credentials">—</strong></div>
+          </div>
+        </article>
+        <article class="panel counters-panel span-4">
+          <div class="panel-head"><div><p class="kicker">PROCESS</p><h2>RUNTIME</h2></div></div>
+          <div class="metric-stack">
+            <div><span>ENGINE LAG</span><strong class="mono" data-bind="engine_lag">—</strong></div>
+            <div><span>KALSHI WEBSOCKET</span><strong class="mono" data-bind="ws_state">—</strong></div>
+            <div><span>UPTIME</span><strong class="mono" data-bind="uptime">—</strong></div>
+            <div><span>BALANCE RE-READ</span><strong class="mono" data-bind="balance_poll">—</strong></div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <main class="workspace workspace-panel" id="workspace-evidence" role="tabpanel" hidden>
+      <section class="dashboard-grid">
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">EVERY WOULD-FIRE DECISION AND ITS OUTCOME</p><h2>MODE L DECISIONS</h2></div></div>
+          <div class="metric-stack settle-summary">
+            <div><span>LIVE</span><strong class="mono" data-bind="mode_l_live">—</strong></div>
+            <div><span>SHADOW</span><strong class="mono" data-bind="mode_l_shadow">—</strong></div>
+            <div><span>TODAY</span><strong class="mono" data-bind="mode_l_day">—</strong></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:6%"><col style="width:15%"><col style="width:4%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:5%"><col style="width:6%"><col style="width:5%"><col style="width:22%"><col style="width:7%"><col style="width:7%"></colgroup>
+              <thead><tr><th>TIME</th><th>MARKET</th><th>SIDE</th><th>MODE</th><th>P_LOCK</th><th>P_USE</th><th>ASK</th><th>EDGE</th><th>SIZE</th><th>FILL</th><th>RESULT</th><th>P&amp;L</th></tr></thead>
+              <tbody id="decisions"></tbody>
+            </table>
+          </div>
+          <template id="decision-row"><tr><td data-col="time"></td><td data-col="ticker"></td><td data-col="side"></td><td data-col="mode"></td><td data-col="p_lock"></td><td data-col="p_use"></td><td data-col="ask"></td><td data-col="edge"></td><td data-col="size"></td><td data-col="fill"></td><td data-col="result"></td><td data-col="pnl"></td></tr></template>
+        </article>
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">EVERY BOX FIRED OR WOULD-FIRE, AND ITS LEGS</p><h2>BOX LOG</h2></div></div>
+          <div class="metric-stack settle-summary">
+            <div><span>BOXES</span><strong class="mono" data-bind="box_summary">—</strong></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:6%"><col style="width:5%"><col style="width:15%"><col style="width:5%"><col style="width:17%"><col style="width:17%"><col style="width:20%"><col style="width:15%"></colgroup>
+              <thead><tr><th>TIME</th><th>COIN</th><th>PAIR</th><th>PAIRS</th><th>FIRST LEG</th><th>SECOND LEG</th><th>STATE</th><th>LOCKED</th></tr></thead>
+              <tbody id="box-trades"></tbody>
+            </table>
+          </div>
+          <template id="box-trade-row"><tr><td data-col="time"></td><td data-col="coin"></td><td data-col="pair"></td><td data-col="size"></td><td data-col="first"></td><td data-col="second"></td><td data-col="state"></td><td data-col="locked"></td></tr></template>
+        </article>
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">EVERY PICKUP ORDER, LIVE OR SHADOW, AND ITS OUTCOME</p><h2>PICKUP DECISIONS</h2></div></div>
+          <div class="metric-stack settle-summary">
+            <div><span>LIVE</span><strong class="mono wrap" data-bind="pickup_live">—</strong></div>
+            <div><span>SHADOW</span><strong class="mono wrap" data-bind="pickup_shadow">—</strong></div>
+            <div><span>TODAY</span><strong class="mono wrap" data-bind="pickup_day">—</strong></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:6%"><col style="width:15%"><col style="width:4%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:5%"><col style="width:6%"><col style="width:5%"><col style="width:22%"><col style="width:6%"><col style="width:7%"></colgroup>
+              <thead><tr><th>TIME</th><th>MARKET</th><th>SIDE</th><th>MODE</th><th>ON A</th><th>P_LOCK</th><th>P_USE</th><th>LIMIT</th><th>EDGE</th><th>SIZE</th><th>FILL</th><th>RESULT</th><th>P&amp;L</th></tr></thead>
+              <tbody id="pickup-decisions"></tbody>
+            </table>
+          </div>
+          <template id="pickup-decision-row"><tr><td data-col="time"></td><td data-col="ticker"></td><td data-col="side"></td><td data-col="mode"></td><td data-col="trigger"></td><td data-col="p_lock"></td><td data-col="p_use"></td><td data-col="limit"></td><td data-col="edge"></td><td data-col="size"></td><td data-col="fill"></td><td data-col="result"></td><td data-col="pnl"></td></tr></template>
+        </article>
+        <article class="panel span-12">
+          <div class="panel-head"><div><p class="kicker">EVERY PAIR FIRED OR WOULD-FIRE, AND ITS LEGS</p><h2>SCAN LOG</h2></div></div>
+          <div class="metric-stack settle-summary">
+            <div><span>PAIRS</span><strong class="mono wrap" data-bind="scan_summary">—</strong></div>
+            <div><span>TODAY</span><strong class="mono wrap" data-bind="scan_day">—</strong></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:6%"><col style="width:5%"><col style="width:21%"><col style="width:5%"><col style="width:17%"><col style="width:17%"><col style="width:14%"><col style="width:15%"></colgroup>
+              <thead><tr><th>TIME</th><th>COIN</th><th>PAIR</th><th>PAIRS</th><th>FIRST LEG</th><th>SECOND LEG</th><th>STATE</th><th>LOCKED</th></tr></thead>
+              <tbody id="scan-trades"></tbody>
+            </table>
+          </div>
+          <template id="scan-trade-row"><tr><td data-col="time"></td><td data-col="coin"></td><td data-col="pair"></td><td data-col="size"></td><td data-col="first"></td><td data-col="second"></td><td data-col="state"></td><td data-col="locked"></td></tr></template>
+        </article>
+        <article class="panel span-7">
+          <div class="panel-head"><div><p class="kicker">ONE COUNT PER MARKET PER SECOND IN THE BAND</p><h2>WHAT STOPPED IT</h2></div></div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:75%"><col style="width:25%"></colgroup>
+              <thead><tr><th>GATE</th><th>SECONDS</th></tr></thead>
+              <tbody id="gates"></tbody>
+            </table>
+          </div>
+          <template id="gate-row"><tr><td data-col="gate"></td><td data-col="count"></td></tr></template>
+        </article>
+        <article class="panel span-5">
+          <div class="panel-head"><div><p class="kicker">WINDOWS THAT WOULD HAVE FIRED AT EACH BUFFER</p><h2>BUFFER</h2></div></div>
+          <div class="table-wrap">
+            <table>
+              <colgroup><col style="width:40%"><col style="width:60%"></colgroup>
+              <thead><tr><th>BUFFER</th><th>WINDOWS</th></tr></thead>
+              <tbody id="buffers"></tbody>
+            </table>
+          </div>
+          <template id="buffer-row"><tr><td data-col="gate"></td><td data-col="count"></td></tr></template>
+        </article>
+        <article class="panel operations-panel span-12">
+          <div class="panel-head"><div><p class="kicker">NEWEST FIRST</p><h2>RUNTIME EVENTS</h2></div><span class="mono event-count" data-bind="event_count">—</span></div>
+          <ul id="events" class="events"><li>Waiting for the first snapshot.</li></ul>
+        </article>
+      </section>
+    </main>
+
+    <footer class="terminal-footer">
+      <span>ON IS LIVE</span><span>ONE FUNDS KNOB</span><span>KILL BLOCKS EVERY ORDER</span><span>STARTS OFF</span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
